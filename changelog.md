@@ -1,4 +1,10 @@
 # Geometry Dash: Breeze | Changelog
+## v2.0.0
+- Lower mod size
+- Added song downloader (required before playing a level)
+- Added 2.209x support
+- Bug fixes and tweaks
+
 ## v1.4.4
 - Fix when quiting a level
 (Sorry my bad.)

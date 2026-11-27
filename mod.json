@@ -1,14 +1,14 @@
 {
-	"geode": "5.8.2",
+	"geode": "6.0.0",
 	"gd": {
-		"win": "2.2081",
-		"android": "2.2081",
-		"mac": "2.2081",
-		"ios": "2.2081"
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
 	},
 	"id": "itzzyann.geometrydashbreeze",
 	"name": "Geometry Dash: Breeze",
-	"version": "v1.4.4",
+	"version": "v2.0.0",
 	"developers": [
         "ItzZyann",
         "Andrexel"
@@ -39,6 +39,7 @@
 		"dankmeme.globed2": ">=1.0.0",
 		"bitz.hard_mode": ">=1.0.0",
 		"ninxout.redash": ">=1.0.0",
+		"geode.devtools": ">=1.0.0",
 		"alphalaneous.alphas_geode_utils": {
 			"version": ">=1.0.0",
 			"platforms": [

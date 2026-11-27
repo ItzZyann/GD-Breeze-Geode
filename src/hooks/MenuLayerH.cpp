@@ -1,5 +1,7 @@
 #include "MenuLayerH.hpp"
 #include "../classes/CustomLevelSelect.hpp"
+#include "../classes/SongDownloadAlert.hpp"
+#include "../classes/RequiredSongs.hpp"
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/binding/FLAlertLayer.hpp>
 using namespace geode::prelude;
@@ -64,10 +66,28 @@ bool MenuLayerH::init() {
 }
 
 void MenuLayerH::onPlay(CCObject* pSender) {
-    CCDirector::get()
-        ->replaceScene(
-            CCTransitionFade::create(0.5f, CustomLevelSelect::scene(0))
-        );
+    auto music = MusicDownloadManager::sharedState();
+
+    std::vector<int> missing;
+    for (int id : REQUIRED_SONGS) {
+        if (id <= 0) continue;
+
+        auto path = music->pathForSong(id);
+        if (!std::filesystem::exists(std::filesystem::path(path.c_str()))) {
+            if (std::find(missing.begin(), missing.end(), id) == missing.end()) {
+                missing.push_back(id);
+            }
+        }
+    }
+
+    if (!missing.empty()) {
+        SongDownloadAlert::create(missing)->show();
+    } else {
+        CCDirector::get()
+            ->replaceScene(
+                CCTransitionFade::create(0.5f, CustomLevelSelect::scene(0))
+            );
+    }
 }
 
 void MenuLayerH::onCreator(CCObject* pSender) { onOnlyFullVersion(nullptr); }

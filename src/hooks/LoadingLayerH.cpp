@@ -10,7 +10,7 @@ bool LoadingLayerH::init(bool pRefresh) {
 
     CCFileUtils::get()->addTexturePack(CCTexturePack{
         .m_id = Mod::get()->getID(),
-        .m_paths = {string::pathToString(Mod::get()->getResourcesDir())}
+        .m_paths = {Mod::get()->getResourcesDir().string()}
     });
 
     // for fangame logo

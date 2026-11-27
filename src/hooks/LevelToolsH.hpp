@@ -5,6 +5,5 @@
 class $modify(LevelToolsH, LevelTools) {
 public:
     $override static GJGameLevel* getLevel(int pLevelID, bool pLoaded);
-    $override static gd::string getAudioFileName(int pAudioID);
-    $override static bool verifyLevelIntegrity(gd::string pStr, int pID);
+    $override static bool verifyLevelIntegrity(std::string pStr, int pID);
 };
