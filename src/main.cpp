@@ -60,6 +60,8 @@ class $modify(OptionsLayer) {
     };
 
 public:
+#ifndef GEODE_IS_IOS
+    // OptionsLayer::onSoundtracks has no iOS address in the bindings.
     void onSoundtracks(CCObject* pSender) {
         m_fields->m_delegate = new OSTAlertDelegate();
 
@@ -73,4 +75,5 @@ public:
         );
         alert->show();
     }
+#endif
 };

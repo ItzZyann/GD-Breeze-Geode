@@ -7,6 +7,7 @@ using namespace geode::prelude;
 // Credits to capeling for
 // custom level thingy
 
+#ifndef GEODE_IS_IOS
 GJGameLevel* LevelToolsH::getLevel(int pLevelID, bool pLoaded) {
     auto level = GJGameLevel::create();
 
@@ -118,5 +119,6 @@ GJGameLevel* LevelToolsH::getLevel(int pLevelID, bool pLoaded) {
 
     return level;
 }
+#endif
 
 bool LevelToolsH::verifyLevelIntegrity(std::string pStr, int pID) { return true; }
