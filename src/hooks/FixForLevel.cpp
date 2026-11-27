@@ -28,7 +28,6 @@ public:
 class $modify(EndLevelLayer) {
 public:
 #ifndef GEODE_IS_IOS
-	// EndLevelLayer::onMenu has no iOS address in the bindings, so it can't be hooked there.
 	void onMenu(CCObject* pSender) {
 		auto GM = GameManager::get();
 		auto levelID = GM->m_playLayer->m_level->m_levelID;

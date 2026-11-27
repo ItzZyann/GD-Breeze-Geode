@@ -96,8 +96,6 @@ void SongDownloadAlert::downloadNext() {
 
     auto music = MusicDownloadManager::sharedState();
     if (!music->getSongInfoObject(nSongID)) {
-        // downloadSong() crashes if the manager has no info for this song yet,
-        // so fetch the info first and start the download in loadSongInfoFinished.
         m_waitingForInfo = true;
         music->getSongInfo(nSongID, true);
         return;

@@ -43,10 +43,12 @@ bool LoadingLayerH::init(bool pRefresh) {
     // also some var
     auto GM = GameManager::get();
 
+#ifndef GEODE_IS_IOS
     // load def
     // bg and g
     GM->loadBackground(32);
     GM->loadGround(9);
+#endif
 
     // disable tos
     // and shopkeeper dialog
