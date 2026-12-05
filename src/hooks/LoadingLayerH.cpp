@@ -58,6 +58,8 @@ bool LoadingLayerH::init(bool pRefresh) {
     // set this
     // to true
     GM->m_clickedEditor = true;
-
+    GM->setGameVariable(GameVar::ShownNewgroundsDisclaimer, true);
+    GM->setGameVariable(GameVar::ShownMusicTOS, true);
+    
     return true;
 }
