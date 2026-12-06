@@ -1,4 +1,14 @@
 # Geometry Dash: Breeze | Changelog
+## v2.1.0
+- Fix song downloader issue
+- Fix level page color (i hope)
+- Fix level page crash
+- Added soundtracks button
+- Added achievements for levels
+- Custom achievements (ported from my gd darkness old code)
+- Reworked of Song Downloader
+- Som bug fixes and tweaks of the code
+
 ## v2.0.0
 - Lower mod size
 - Added song downloader (required before playing a level)

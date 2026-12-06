@@ -2,7 +2,6 @@
 #include <Geode/Enums.hpp>
 #include <Geode/binding/GJGameLevel.hpp>
 #include <Geode/binding/LocalLevelManager.hpp>
-using namespace geode::prelude;
 
 // Credits to capeling for
 // custom level thingy

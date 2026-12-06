@@ -2,6 +2,8 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelTools.hpp>
 
+using namespace geode::prelude;
+
 class $modify(LevelToolsH, LevelTools) {
 public:
 #ifndef GEODE_IS_IOS

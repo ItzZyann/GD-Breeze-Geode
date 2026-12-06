@@ -1,5 +1,5 @@
 #include "LoadingLayerH.hpp"
-using namespace geode::prelude;
+#include "../classes/IconRewards.hpp"
 
 bool LoadingLayerH::init(bool pRefresh) {
     if (!LoadingLayer::init(pRefresh)) return false;
@@ -61,5 +61,16 @@ bool LoadingLayerH::init(bool pRefresh) {
     GM->setGameVariable(GameVar::ShownNewgroundsDisclaimer, true);
     GM->setGameVariable(GameVar::ShownMusicTOS, true);
     
+    // check for achievements
+    // cuz yes
+    auto AM = AchievementManager::sharedState();
+    for (auto& r : ICON_REWARDS) {
+        if (AM->isAchievementEarned(r.achID)) continue;
+
+        auto level = GameLevelManager::get()->getMainLevel(r.levelID, true);
+        if (level && level->m_normalPercent.value() >= 100)
+            AM->m_reportedAchievements->setObject(CCString::create("100"), r.achID);
+    }
+
     return true;
 }

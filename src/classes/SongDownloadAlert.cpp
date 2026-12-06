@@ -1,174 +1,273 @@
 #include "SongDownloadAlert.hpp"
+#include "RequiredSongs.hpp"
 
-SongDownloadAlert* SongDownloadAlert::create(std::vector<int> pSongs) {
-    auto ret = new SongDownloadAlert();
+namespace {
+    static constexpr int MAX_ATTEMPTS = 3;
+    static constexpr float POPUP_WIDTH = 340.0f;
 
-    if (ret && ret->init(pSongs)) {
-        ret->autorelease();
-        return ret;
+    bool fileExists(const std::string& pPath) {
+        struct stat st;
+        return stat(pPath.c_str(), &st) == 0;
     }
 
-    CC_SAFE_DELETE(ret);
-    return nullptr;
-}
-
-bool SongDownloadAlert::init(std::vector<int> pSongs) {
-    if (!geode::Popup::init(340.0f, 180.0f))
-        return false;
-
-    auto dir = CCDirector::get();
-    auto winSize = dir->getWinSize();
-
-    m_noElasticity = true;
-    m_pendingSongs = pSongs;
-
-    this->setTitle("Downloading Songs");
-
-    m_progressLabel = CCLabelBMFont::create("", "bigFont.fnt");
-    m_progressLabel->setScale(0.4f);
-    m_progressLabel->setPosition(ccp(
-        (340.0f / 2.0f),
-        (180.0f / 2.0f) - 65.0f
-    ));
-    m_mainLayer->addChild(m_progressLabel);
-
-    MusicDownloadManager::sharedState()
-        ->addMusicDownloadDelegate(this);
-    m_delegateRegistered = true;
-
-    downloadNext();
-
-    m_mainLayer->setPositionY(winSize.height);
-    m_mainLayer->runAction(
-        CCEaseElasticOut::create(
-            CCMoveTo::create(0.5f,
-                CCPoint(
-                    winSize.width / 2.0f,
-                    winSize.height / 2.0f
-                )), 1.0f
-        )
-    );
-
-    return true;
-}
-
-void SongDownloadAlert::safeAddDelegate() {
-    if (!m_delegateRegistered) {
-        MusicDownloadManager::sharedState()->addMusicDownloadDelegate(this);
-        m_delegateRegistered = true;
-    }
-}
-
-void SongDownloadAlert::safeRemoveDelegate() {
-    if (m_delegateRegistered) {
-        MusicDownloadManager::sharedState()->removeMusicDownloadDelegate(this);
-        m_delegateRegistered = false;
-    }
-}
-
-void SongDownloadAlert::downloadNext() {
-    if (m_downloadIndex >= (int)m_pendingSongs.size()) {
-        onAllDone();
-        return;
+    bool isDownloaded(int pSongID) {
+        return fileExists(MusicDownloadManager::sharedState()->pathForSong(pSongID));
     }
 
-    int nSongID = m_pendingSongs[m_downloadIndex];
+    class Downloader : public MusicDownloadDelegate {
+    public:
+        bool m_active = false;
+        std::vector<int> m_songs;
+        std::vector<int> m_queue;
+        std::map<int, int> m_attempts;
+        int m_total = 0;
+        int m_done = 0;
+        int m_current = 0;
+        bool m_waitingForInfo = false;
 
-    auto sFrac = fmt::format("{} / {}", m_downloadIndex + 1, (int)m_pendingSongs.size());
-    m_progressLabel->setString(sFrac.c_str());
+        FLAlertLayer* m_alert = nullptr;
+        CCLabelBMFont* m_progressLabel = nullptr;
+        CustomSongWidget* m_songWidget = nullptr;
+        CCPoint m_widgetPos;
+        bool m_registered = false;
 
-    if (m_songWidget) {
-        m_songWidget->removeFromParentAndCleanup(true);
-        m_songWidget = nullptr;
-    }
+        static Downloader* get() {
+            static Downloader* instance = new Downloader();
+            return instance;
+        }
 
-    auto pSongObject = SongInfoObject::create(nSongID);
-    m_songWidget = CustomSongWidget::create(pSongObject, nullptr, false, false, true, false, false, false, 0, false, false);
-    m_songWidget->setPosition(ccp(
-        (340.0f / 2.0f),
-        (180.0f / 2.0f)
-    ));
-    m_songWidget->onDownload(nullptr);
-    m_songWidget->updateSongInfo();
-    m_songWidget->getSongInfoIfUnloaded();
-    m_mainLayer->addChild(m_songWidget);
+        void begin(const std::vector<int>& pSongs) {
+            if (m_alert && m_alert->getParent()) return;
 
-    safeAddDelegate();
+            discardPopup();
 
-    auto music = MusicDownloadManager::sharedState();
-    if (!music->getSongInfoObject(nSongID)) {
-        m_waitingForInfo = true;
-        music->getSongInfo(nSongID, true);
-        return;
-    }
+            m_songs = pSongs;
+            m_queue = pSongs;
+            m_attempts.clear();
+            m_total = (int)pSongs.size();
+            m_done = 0;
+            m_current = 0;
+            m_waitingForInfo = false;
+            m_active = true;
 
-    m_waitingForInfo = false;
-    music->downloadSong(nSongID);
+            if (!m_registered) {
+                MusicDownloadManager::sharedState()->addMusicDownloadDelegate(this);
+                m_registered = true;
+            }
+
+            buildPopup();
+            m_alert->show();
+            downloadNext();
+        }
+
+        void buildPopup() {
+            m_alert = FLAlertLayer::create(
+                nullptr,
+                "Downloading Songs",
+                "\n\n\n\n\n",
+                "Cancel",
+                nullptr,
+                POPUP_WIDTH
+            );
+            m_alert->retain();
+
+            auto mainLayer = m_alert->m_mainLayer;
+            auto winSize = CCDirector::sharedDirector()->getWinSize();
+
+            CCPoint center = ccp(winSize.width / 2.0f, winSize.height / 2.0f);
+            float height = 180.0f;
+
+            auto children = mainLayer->getChildren();
+            if (children && children->count() > 0) {
+                auto bgSpr = (CCNode*)children->objectAtIndex(0);
+                auto size = bgSpr->getContentSize();
+
+                if (size.width > 100.0f && size.height > 100.0f) {
+                    center = bgSpr->getPosition();
+                    height = size.height;
+                }
+            }
+
+            m_widgetPos = ccp(center.x, center.y + 14.0f);
+
+            m_progressLabel = CCLabelBMFont::create("", "bigFont.fnt");
+            m_progressLabel->setScale(0.5f);
+            m_progressLabel->setPosition(ccp(
+                center.x,
+                center.y - (height / 2.0f) + 45.0f
+            ));
+            mainLayer->addChild(m_progressLabel, 10);
+        }
+
+        void discardPopup() {
+            if (m_alert)
+                m_alert->release();
+
+            m_alert = nullptr;
+            m_progressLabel = nullptr;
+            m_songWidget = nullptr;
+        }
+
+        bool alive() {
+            if (m_active && (!m_alert || !m_alert->getParent()))
+                m_active = false;
+
+            return m_active;
+        }
+
+        void showSongWidget(int pSongID) {
+            if (m_songWidget) {
+                m_songWidget->removeFromParentAndCleanup(true);
+                m_songWidget = nullptr;
+            }
+
+            auto songObject = SongInfoObject::create(pSongID);
+            m_songWidget = CustomSongWidget::create(
+                songObject, nullptr,
+                false, false, true, false, false, false,
+                0, false, false
+            );
+            m_songWidget->onDownload(nullptr);
+            m_songWidget->setPosition(m_widgetPos);
+            m_songWidget->updateSongInfo();
+            m_songWidget->getSongInfoIfUnloaded();
+            m_alert->m_mainLayer->addChild(m_songWidget, 10);
+        }
+
+        void downloadNext() {
+            m_waitingForInfo = false;
+
+            if (m_queue.empty()) {
+                finish();
+                return;
+            }
+
+            m_current = m_queue.front();
+
+            int shown = m_done + 1;
+            if (shown > m_total) shown = m_total;
+
+            auto sFrac = std::to_string(shown) + " / " + std::to_string(m_total);
+            m_progressLabel->setString(sFrac.c_str());
+
+            showSongWidget(m_current);
+
+            auto music = MusicDownloadManager::sharedState();
+            if (!music->getSongInfoObject(m_current)) {
+                m_waitingForInfo = true;
+                music->getSongInfo(m_current, true);
+                return;
+            }
+
+            music->downloadSong(m_current);
+        }
+
+        void songResolved(bool pOk) {
+            m_queue.erase(m_queue.begin());
+
+            if (pOk) {
+                m_done++;
+            } else {
+                int tries = ++m_attempts[m_current];
+
+                if (tries < MAX_ATTEMPTS)
+                    m_queue.push_back(m_current);
+                else
+                    m_done++;
+            }
+
+            downloadNext();
+        }
+
+        void finish() {
+            m_active = false;
+
+            std::vector<int> failed;
+            for (int id : m_songs) {
+                if (!isDownloaded(id)) failed.push_back(id);
+            }
+
+            if (failed.empty()) {
+                FLAlertLayer::create(
+                    nullptr,
+                    "Done!",
+                    "All songs downloaded!\nYou're good to go.",
+                    "OK",
+                    nullptr
+                )->show();
+            } else {
+                std::string ids;
+                for (int id : failed) {
+                    if (!ids.empty()) ids += ", ";
+                    ids += std::to_string(id);
+                }
+
+                FLAlertLayer::create(
+                    nullptr,
+                    "Download failed",
+                    "Couldn't download " + std::to_string(failed.size()) + " song(s):\n<cr>" + ids + "</c>\n"
+                    "Check your internet connection and try again.",
+                    "OK",
+                    nullptr
+                )->show();
+            }
+
+            m_alert->removeFromParentAndCleanup(true);
+        }
+
+        void loadSongInfoFinished(SongInfoObject* pObject) override {
+            if (!alive() || !m_waitingForInfo || !pObject) return;
+            if (pObject->m_songID != m_current) return;
+
+            m_waitingForInfo = false;
+            MusicDownloadManager::sharedState()->downloadSong(m_current);
+        }
+
+        void loadSongInfoFailed(int pID, GJSongError pError) override {
+            if (!alive() || !m_waitingForInfo || pID != m_current) return;
+
+            songResolved(false);
+        }
+
+        void downloadSongFinished(int pID) override {
+            if (!alive() || pID != m_current) return;
+
+            songResolved(true);
+        }
+
+        void downloadSongFailed(int pID, GJSongError pError) override {
+            if (!alive() || pID != m_current) return;
+
+            songResolved(false);
+        }
+
+        void downloadSongStarted(int pID) override { }
+        void songStateChanged() override { }
+        void downloadSFXFinished(int pID) override { }
+        void downloadSFXFailed(int pID, GJSongError pError) override { }
+        void musicActionFinished(GJMusicAction pAction) override { }
+        void musicActionFailed(GJMusicAction pAction) override { }
+        void newsImageDownloaded(std::string pKey) override { }
+        void newsImageFailed(std::string pKey) override { }
+    };
 }
 
-void SongDownloadAlert::loadSongInfoFinished(SongInfoObject* pObject) {
-    if (!m_waitingForInfo || !pObject) return;
-    if (m_downloadIndex >= (int)m_pendingSongs.size()) return;
-    if (pObject->m_songID != m_pendingSongs[m_downloadIndex]) return;
+std::vector<int> SongDownloadAlert::getMissingSongs() {
+    std::vector<int> missing;
 
-    m_waitingForInfo = false;
-    MusicDownloadManager::sharedState()->downloadSong(pObject->m_songID);
-}
+    for (int id : REQUIRED_SONGS) {
+        if (id <= 0) continue;
+        if (isDownloaded(id)) continue;
 
-void SongDownloadAlert::loadSongInfoFailed(int nId, GJSongError eErrorType) {
-    if (!m_waitingForInfo) return;
-    if (m_downloadIndex >= (int)m_pendingSongs.size() || m_pendingSongs[m_downloadIndex] != nId) return;
-
-    m_waitingForInfo = false;
-    m_downloadIndex++;
-    this->scheduleOnce(schedule_selector(SongDownloadAlert::continueAfterFail), 1.5f);
-}
-
-void SongDownloadAlert::downloadSongFinished(int nId) {
-    if (m_downloadIndex < (int)m_pendingSongs.size() && m_pendingSongs[m_downloadIndex] == nId) {
-        m_downloadIndex++;
-        downloadNext();
-    }
-}
-
-void SongDownloadAlert::downloadSongFailed(int nId, GJSongError eErrorType) {
-    if (m_downloadIndex < (int)m_pendingSongs.size() && m_pendingSongs[m_downloadIndex] == nId) {
-        m_downloadIndex++;
-        this->scheduleOnce(schedule_selector(SongDownloadAlert::continueAfterFail), 1.5f);
-    }
-}
-
-void SongDownloadAlert::continueAfterFail(float) {
-    downloadNext();
-}
-
-void SongDownloadAlert::onAllDone() {
-    this->retain();
-
-    safeRemoveDelegate();
-
-    auto music = MusicDownloadManager::sharedState();
-    std::vector<int> stillMissing;
-    for (int id : m_pendingSongs) {
-        if (!std::filesystem::exists(std::filesystem::path(music->pathForSong(id).c_str())))
-            stillMissing.push_back(id);
+        if (std::find(missing.begin(), missing.end(), id) == missing.end())
+            missing.push_back(id);
     }
 
-    if (!stillMissing.empty()) {
-        m_pendingSongs = stillMissing;
-        m_downloadIndex = 0;
+    return missing;
+}
 
-        this->release();
-        downloadNext();
+void SongDownloadAlert::show(const std::vector<int>& pSongs) {
+    if (pSongs.empty()) return;
 
-        return;
-    }
-
-    FLAlertLayer::create(
-        "Done!",
-        "All songs downloaded!\nYou're good to go.",
-        "OK")->show();
-
-    this->removeFromParentAndCleanup(true);
-    this->release();
+    Downloader::get()->begin(pSongs);
 }

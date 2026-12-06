@@ -1,8 +1,9 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/GManager.hpp>
 #include <Geode/modify/GameManager.hpp>
-#include <Geode/modify/LevelSelectLayer.hpp>
 #include <Geode/modify/OptionsLayer.hpp>
+#include "classes/RequiredSongs.hpp"
+#include "classes/IconRewards.hpp"
 
 using namespace geode::prelude;
 
@@ -19,60 +20,41 @@ public:
 
 class $modify(GameManager) {
 public:
-    bool isIconUnlocked(int pID, IconType pType) { return true; }
+    bool isIconUnlocked(int pID, IconType pType) {
+    	if (pType == IconType::Cube) {
+            if (auto reward = rewardForIcon(pID)) {
+            	return AchievementManager::sharedState()
+                            ->isAchievementEarned(reward->achID);
+            }
+    	}
+    
+    	return true;
+    }
+
     bool isColorUnlocked(int pID, UnlockType pType) { return true; }
 };
 
-class OSTAlertDelegate : public FLAlertLayerProtocol {
-public:
-    void FLAlert_Clicked(FLAlertLayer* alert, bool btn2) override {
-        if (btn2) {
-            CCApplication::get()
-                ->openURL("https://www.youtube.com/playlist?list=PLBBonLwBVoog");
-        }
-    }
-};
-
-class $modify(LevelSelectLayer) {
-    struct Fields {
-        OSTAlertDelegate* m_delegate = nullptr;
-    };
-
-public:
-    void onDownload(CCObject* pSender) {
-        m_fields->m_delegate = new OSTAlertDelegate();
-
-        auto alert = FLAlertLayer::create(
-            m_fields->m_delegate,
-            "Game Soundtracks",
-            "Are you sure you want to go to the <cy>GD Breeze OST</c> playlist?",
-            "Cancel",
-            "Yes",
-            300.0f
-        );
-        alert->show();
-    }
-};
-
+// updated hehehe
+// now with audio assets browser
 class $modify(OptionsLayer) {
-    struct Fields {
-        OSTAlertDelegate* m_delegate = nullptr;
-    };
-
 public:
 #ifndef GEODE_IS_IOS
     void onSoundtracks(CCObject* pSender) {
-        m_fields->m_delegate = new OSTAlertDelegate();
+        std::vector<int> songs(std::begin(REQUIRED_SONGS), std::end(REQUIRED_SONGS));
+        std::vector<int> sfx;
 
-        auto alert = FLAlertLayer::create(
-            m_fields->m_delegate,
-            "Game Soundtracks",
-            "Are you sure you want to go to the <cy>GD Breeze OST</c> playlist?",
-            "Cancel",
-            "Yes",
-            300.0f
-        );
-        alert->show();
+        auto popup = AudioAssetsBrowser::create(songs, sfx);
+
+        auto layer = popup->m_mainLayer;
+        auto menu = popup->m_buttonMenu;
+        
+        auto title = (CCLabelBMFont*)(layer->getChildren()->objectAtIndex(1));
+        title->setString("Level Soundtracks");
+
+        auto infoBtn = (InfoAlertButton*)(menu->getChildren()->objectAtIndex(1));
+        infoBtn->removeFromParent();
+
+        popup->show();
     }
 #endif
 };

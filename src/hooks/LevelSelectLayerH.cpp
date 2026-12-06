@@ -1,28 +1,12 @@
-#include "CustomLevelSelect.hpp"
-using namespace geode::prelude;
+#include "LevelSelectLayerH.hpp"
+#include "../classes/RequiredSongs.hpp"
 
 // credits to iArtie
 // for FreeGames mod
+bool LevelSelectLayerH::init(int pPage) {
+    if (pPage >= 6000) pPage -= 6000;
+    pPage = std::clamp(pPage, 0, 12);
 
-CustomLevelSelect* CustomLevelSelect::create(int pPage) {
-    auto ret = new CustomLevelSelect();
-
-    if (ret && ret->init(pPage)) {
-        ret->autorelease();
-        return ret;
-    }
-    
-    CC_SAFE_DELETE(ret);
-    return nullptr;
-}
-
-CCScene* CustomLevelSelect::scene(int pPage) {
-    auto scene = CCScene::create();
-    scene->addChild(CustomLevelSelect::create(pPage));
-    return scene;
-}
-
-bool CustomLevelSelect::init(int pPage) {
     if (!LevelSelectLayer::init(pPage)) return false;
 
     m_scrollLayer->m_dynamicObjects->removeAllObjects();
@@ -62,3 +46,33 @@ bool CustomLevelSelect::init(int pPage) {
 
     return true;
 }
+
+void LevelSelectLayerH::onDownload(CCObject* pSender) {
+    std::vector<int> songs(std::begin(REQUIRED_SONGS), std::end(REQUIRED_SONGS));
+    std::vector<int> sfx;
+
+    auto popup = AudioAssetsBrowser::create(songs, sfx);
+
+    auto layer = popup->m_mainLayer;
+    auto menu = popup->m_buttonMenu;
+
+    auto title = (CCLabelBMFont*)(layer->getChildren()->objectAtIndex(1));
+    title->setString("Level Soundtracks");
+
+    auto infoBtn = (InfoAlertButton*)(menu->getChildren()->objectAtIndex(1));
+    infoBtn->removeFromParent();
+
+    popup->show();
+}
+
+#ifndef GEODE_IS_IOS
+ccColor3B LevelSelectLayerH::colorForPage(int pPageID) {
+    int count = m_scrollLayer->m_dynamicObjects->count();
+    int page = (count + (pPageID % count)) % count;
+
+    auto GM = GameManager::get();
+    int colIDs[12] = { 5, 7, 8, 9, 10, 11, 1, 3, 4, 5, 94, 8 };
+
+    return GM->colorForIdx(colIDs[page % 12]);
+}
+#endif

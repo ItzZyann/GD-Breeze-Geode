@@ -2,11 +2,13 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/MenuLayer.hpp>
 
+using namespace geode::prelude;
+
 class $modify(MenuLayerH, MenuLayer) {
     struct Fields {
-        cocos2d::CCMenu* m_bottomMenu;
-        cocos2d::CCMenu* m_mainMenu;
-        cocos2d::CCMenu* m_rightSideMenu;
+        CCMenu* m_bottomMenu;
+        CCMenu* m_mainMenu;
+        CCMenu* m_rightSideMenu;
 
         CCMenuItemSpriteExtra* m_achBtn;
         CCMenuItemSpriteExtra* m_creatorBtn;
@@ -15,10 +17,9 @@ class $modify(MenuLayerH, MenuLayer) {
 
 public:
     $override virtual bool init();
-    $override void onPlay(cocos2d::CCObject* pSender);
-    $override void onCreator(cocos2d::CCObject* pSender);
-    $override void onAchievements(cocos2d::CCObject* pSender);
+    $override void onPlay(CCObject* pSender);
+    $override void onCreator(CCObject* pSender);
 
-    void onCredits(cocos2d::CCObject* pSender);
-    void onOnlyFullVersion(cocos2d::CCObject* pSender);
+    void onCredits(CCObject* pSender);
+    void onOnlyFullVersion(CCObject* pSender);
 };

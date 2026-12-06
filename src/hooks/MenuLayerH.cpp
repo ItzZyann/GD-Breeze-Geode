@@ -1,10 +1,8 @@
 #include "MenuLayerH.hpp"
-#include "../classes/CustomLevelSelect.hpp"
 #include "../classes/SongDownloadAlert.hpp"
 #include "../classes/RequiredSongs.hpp"
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
 #include <Geode/binding/FLAlertLayer.hpp>
-using namespace geode::prelude;
 
 bool MenuLayerH::init() {
     if (!MenuLayer::init()) return false;
@@ -13,13 +11,11 @@ bool MenuLayerH::init() {
     m_fields->m_mainMenu = typeinfo_cast<CCMenu*>(getChildByID("main-menu"));
     m_fields->m_rightSideMenu = typeinfo_cast<CCMenu*>(getChildByID("right-side-menu"));
 
-    m_fields->m_achBtn = typeinfo_cast<CCMenuItemSpriteExtra*>(m_fields->m_bottomMenu->getChildByID("achievements-button"));
     m_fields->m_creatorBtn = typeinfo_cast<CCMenuItemSpriteExtra*>(m_fields->m_mainMenu->getChildByID("editor-button"));
     m_fields->m_dailyBtn = typeinfo_cast<CCMenuItemSpriteExtra*>(m_fields->m_rightSideMenu->getChildByID("daily-chest-button"));
 
     // dark out this
     // buttons
-    m_fields->m_achBtn->setColor(ccc3(0xA6, 0xA6, 0xA6));
     m_fields->m_creatorBtn->setColor(ccc3(0xA6, 0xA6, 0xA6));
 
     // credits button
@@ -66,32 +62,17 @@ bool MenuLayerH::init() {
 }
 
 void MenuLayerH::onPlay(CCObject* pSender) {
-    auto music = MusicDownloadManager::sharedState();
-
-    std::vector<int> missing;
-    for (int id : REQUIRED_SONGS) {
-        if (id <= 0) continue;
-
-        auto path = music->pathForSong(id);
-        if (!std::filesystem::exists(std::filesystem::path(path.c_str()))) {
-            if (std::find(missing.begin(), missing.end(), id) == missing.end()) {
-                missing.push_back(id);
-            }
-        }
-    }
+    auto missing = SongDownloadAlert::getMissingSongs();
 
     if (!missing.empty()) {
-        SongDownloadAlert::create(missing)->show();
-    } else {
-        CCDirector::get()
-            ->replaceScene(
-                CCTransitionFade::create(0.5f, CustomLevelSelect::scene(0))
-            );
+        SongDownloadAlert::show(missing);
+        return;
     }
+
+    MenuLayer::onPlay(pSender);
 }
 
 void MenuLayerH::onCreator(CCObject* pSender) { onOnlyFullVersion(nullptr); }
-void MenuLayerH::onAchievements(CCObject* pSender) { onOnlyFullVersion(nullptr); }
 
 void MenuLayerH::onCredits(CCObject* pSender) {
     auto dir = CCDirector::get();
