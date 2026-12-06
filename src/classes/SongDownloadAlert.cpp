@@ -1,5 +1,6 @@
 #include "SongDownloadAlert.hpp"
 #include "RequiredSongs.hpp"
+#include <sys/stat.h>
 
 namespace {
     static constexpr int MAX_ATTEMPTS = 3;
