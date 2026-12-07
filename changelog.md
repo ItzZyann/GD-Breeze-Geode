@@ -1,5 +1,5 @@
 # Geometry Dash: Breeze | Changelog
-## v2.1.0
+## v2.1.1
 - Fix song downloader issue
 - Fix level page color (i hope)
 - Fix level page crash
