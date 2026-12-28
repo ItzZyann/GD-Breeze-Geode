@@ -88,6 +88,7 @@ void SongDownloadAlert::downloadNext() {
         (340.0f / 2.0f),
         (180.0f / 2.0f)
     ));
+    m_songWidget->onDownload(nullptr);
     m_songWidget->updateSongInfo();
     m_songWidget->getSongInfoIfUnloaded();
     m_mainLayer->addChild(m_songWidget);

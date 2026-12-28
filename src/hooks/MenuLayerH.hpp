@@ -17,7 +17,6 @@ public:
     $override virtual bool init();
     $override void onPlay(cocos2d::CCObject* pSender);
     $override void onCreator(cocos2d::CCObject* pSender);
-    $override void onAchievements(cocos2d::CCObject* pSender);
 
     void onCredits(cocos2d::CCObject* pSender);
     void onOnlyFullVersion(cocos2d::CCObject* pSender);

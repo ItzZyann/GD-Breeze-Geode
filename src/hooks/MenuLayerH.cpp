@@ -1,5 +1,4 @@
 #include "MenuLayerH.hpp"
-#include "../classes/CustomLevelSelect.hpp"
 #include "../classes/SongDownloadAlert.hpp"
 #include "../classes/RequiredSongs.hpp"
 #include <Geode/binding/CCMenuItemSpriteExtra.hpp>
@@ -19,7 +18,7 @@ bool MenuLayerH::init() {
 
     // dark out this
     // buttons
-    m_fields->m_achBtn->setColor(ccc3(0xA6, 0xA6, 0xA6));
+    // m_fields->m_achBtn->setColor(ccc3(0xA6, 0xA6, 0xA6));
     m_fields->m_creatorBtn->setColor(ccc3(0xA6, 0xA6, 0xA6));
 
     // credits button
@@ -37,7 +36,7 @@ bool MenuLayerH::init() {
     auto logo = (CCSprite*)(getChildren()->objectAtIndex(1));
     logo->setPositionY(logo->getPositionY() + 10.0f);
 
-    auto fgLogo = CCSprite::create("GJ_breezeLogo.png");
+    auto fgLogo = CCSprite::create("GJ_breezeLogo.png"_spr);
     fgLogo->setScale(0.9f);
     fgLogo->setPosition(ccp(
         logo->getPositionX() + 152.0f,
@@ -85,13 +84,12 @@ void MenuLayerH::onPlay(CCObject* pSender) {
     } else {
         CCDirector::get()
             ->replaceScene(
-                CCTransitionFade::create(0.5f, CustomLevelSelect::scene(0))
+                CCTransitionFade::create(0.5f, LevelSelectLayer::scene(0))
             );
     }
 }
 
 void MenuLayerH::onCreator(CCObject* pSender) { onOnlyFullVersion(nullptr); }
-void MenuLayerH::onAchievements(CCObject* pSender) { onOnlyFullVersion(nullptr); }
 
 void MenuLayerH::onCredits(CCObject* pSender) {
     auto dir = CCDirector::get();

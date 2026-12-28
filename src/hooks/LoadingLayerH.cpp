@@ -4,10 +4,6 @@ using namespace geode::prelude;
 bool LoadingLayerH::init(bool pRefresh) {
     if (!LoadingLayer::init(pRefresh)) return false;
     
-    auto zipFilePath = Mod::get()->getResourcesDir() / "Assets.zip";
-    auto unzipDir = Mod::get()->getResourcesDir();
-    auto path = utils::file::Unzip::intoDir(zipFilePath, unzipDir, true);
-
     CCFileUtils::get()->addTexturePack(CCTexturePack{
         .m_id = Mod::get()->getID(),
         .m_paths = {Mod::get()->getResourcesDir().string()}
@@ -31,7 +27,7 @@ bool LoadingLayerH::init(bool pRefresh) {
     logo->setPositionY(logo->getPositionY() + 33);
     rtLogo->setPositionY(rtLogo->getPositionY() + 25);
 
-    auto fgLogo = CCSprite::create("GJ_breezeLogo.png");
+    auto fgLogo = CCSprite::create("GJ_breezeLogo.png"_spr);
     fgLogo->setScale(1.0f);
     fgLogo->setPosition(ccp(
         logo->getPositionX() + 152.0f,

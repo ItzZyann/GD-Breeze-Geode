@@ -1,14 +1,13 @@
 {
-	"geode": "6.0.0",
+	"geode": "6.2.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
-		"mac": "2.2091",
-		"ios": "2.2091"
+		"mac": "2.2091"
 	},
 	"id": "itzzyann.geometrydashbreeze",
 	"name": "Geometry Dash: Breeze",
-	"version": "v2.0.0",
+	"version": "v3.0.0",
 	"developers": [
         "ItzZyann",
         "Andrexel"
@@ -19,7 +18,7 @@
         "files": [
             "resources/audios/*.mp3",
             "resources/audios/*.ogg",
-            "resources/Assets.zip"
+            "resources/levels/*.txt"
         ],
         "sprites": [
             "resources/sprites/*.png"
