@@ -17,7 +17,7 @@ A Geode mod port of **Andrexel's** fanmade spinoff of Geometry Dash — now play
 
 Install via the **Geode mod index** in-game, or manually place the `.geode` file in your mods folder.
 
-Requires **Geometry Dash 2.2081** and **Geode 5.8.2+**.
+Requires **Geometry Dash 2.2091** and **Geode 6.x**.
 
 ## Incompatibilities
 

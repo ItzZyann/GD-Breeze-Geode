@@ -1,4 +1,9 @@
 # Geometry Dash: Breeze | Changelog
+## v3.0.0
+- Added Achievements for Levels
+- Audio download popup fix crash
+- Bug Fixes and Tweaks
+
 ## v2.0.0
 - Lower mod size
 - Added song downloader (required before playing a level)
